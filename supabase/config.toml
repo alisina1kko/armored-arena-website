@@ -1,0 +1,10 @@
+# ARMORED ARENA — Supabase CLI configuration (functions only).
+#
+# The game's authentication API must be reachable WITHOUT a Supabase JWT/apikey
+# header (the Node game server sends none on login), and it performs its own
+# authentication. Platform-level JWT verification must therefore be off for this
+# function only.
+project_id = "armored-arena"
+
+[functions.game-api]
+verify_jwt = false

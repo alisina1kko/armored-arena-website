@@ -1,0 +1,110 @@
+# ============================================================================
+# ARMORED ARENA — PROPOSED auth origin for the game (NOT DEPLOYED)
+# ============================================================================
+#
+# Why this exists
+#   The game server calls `AA_AUTH_API_URL + "/api/game/auth/login"` and never
+#   verifies Supabase JWTs itself. The game client additionally reduces the
+#   advertised portal to its ORIGIN. Therefore the account API must appear at
+#   the ROOT of an origin — something GitHub Pages and Supabase's own gateway
+#   (/functions/v1/<slug>) cannot do.
+#
+#   This routes `/api/*` on one hostname to the `game-api` Edge Function, so
+#   `AA_AUTH_API_URL=https://auth.example.com` keeps working with BOTH the game
+#   server and the game client unchanged.
+#
+# Apply this on a host you already run (the machine that hosts the game server,
+# or any host that can terminate TLS and proxy /api). It is a text file only: no
+# infrastructure is created or changed by the website repository.
+#
+# Before deploying:
+#   • replace auth.example.com with your real hostname
+#   • replace PROJECT_REF with your Supabase project ref
+#   • point the hostname's DNS A/AAAA record at this machine (operator action)
+#   • open TCP 80 and 443 (Caddy needs :80 for the ACME HTTP challenge)
+#   • make sure the site's NEXT_PUBLIC_GAME_API_URL is the same origin
+#   • run `caddy validate --config auth-proxy.Caddyfile` on that host first
+#
+# Version requirements
+#   • Caddy >= 2.8   — `encode zstd` (drop zstd and use `encode gzip` on older)
+#   • Caddy >= 2.11.1 — rewrites Host to the upstream automatically for HTTPS
+#                       upstreams. On older versions the `header_up Host` line
+#                       below is REQUIRED: without it Supabase receives
+#                       `Host: auth.example.com` and its edge cannot resolve the
+#                       project (404/400 instead of reaching the function).
+#     The directive is harmless on 2.11+, so it is kept unconditionally.
+#
+# Session security (2026-12-10):
+#   • `header_up X-Forwarded-For {remote_host}` OVERWRITES the client value, so
+#     the function's limiter cannot be driven by a spoofed header.
+#   • Auth responses carry `Cache-Control: no-store` from the function itself;
+#     the proxy does not add caching, so nothing is buffered or shared.
+#
+# Audit notes (2026-12-09):
+#   • The function is deployed with `verify_jwt = false`; the Supabase gateway
+#     passes requests through when neither `apikey` nor `Authorization` is
+#     present, which is exactly how the Node game server calls it. No key is
+#     added here — doing so would only leak a public key into proxy logs.
+#   • `header_up X-Forwarded-For {remote_host}` OVERWRITES any client-supplied
+#     value, so the function's rate limiter cannot be fooled by a spoofed
+#     header. Consequence: every login relayed by the game server arrives from
+#     ONE address, so the per-IP login budget in the function is deliberately
+#     generous (300/5 min) and the per-username budget (8/5 min) plus GoTrue's
+#     own limits are the brute-force controls.
+#   • HTTPS is automatic (ACME). The game client refuses non-HTTPS origins
+#     unless they are loopback, so this must not be served over plain HTTP.
+#   • Caddy has no built-in rate limiter; add `caddy-ratelimit` only if you
+#     need edge-level throttling in addition to the function's own limits.
+# ============================================================================
+
+auth.example.com {
+	encode zstd gzip
+
+	# Auth payloads are tiny; refuse anything larger before it reaches the
+	# function (cheap protection against memory-exhaustion attempts).
+	request_body {
+		max_size 32KB
+	}
+
+	# Response headers the function cannot set (it is behind this proxy).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	log {
+		output stderr
+		format console
+	}
+
+	# Health check for the operator (answers even if the function is cold).
+	respond /health 200
+
+	# Game + website account API → Supabase Edge Function.
+	# `/api/game/auth/login` becomes
+	# `/functions/v1/game-api/api/game/auth/login` (the function routes by suffix).
+	handle /api/* {
+		rewrite * /functions/v1/game-api{uri}
+		reverse_proxy https://PROJECT_REF.supabase.co {
+			# Supabase routes by hostname: send its own, not the client's.
+			# Required on Caddy < 2.11, harmless (and explicit) on 2.11+.
+			header_up Host {upstream_hostport}
+			# Overwrite (not append) the client address: spoof-resistant.
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			# Do not leak a Supabase key to the client on the way back.
+			header_down -apikey
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 20s
+			}
+		}
+	}
+
+	handle {
+		respond "Armored Arena account API — unknown endpoint" 404
+	}
+}

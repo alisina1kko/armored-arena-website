@@ -1,0 +1,117 @@
+# ARMORED ARENA — build the static site and publish it to GitHub Pages.
+#
+# Repository setup (one time):
+#   Settings → Pages → Build and deployment → Source: GitHub Actions
+#   Settings → Secrets and variables → Actions → Variables: add the three
+#   NEXT_PUBLIC_* values from .env.example (they are public, not secrets).
+#
+# This workflow assumes the WEBSITE directory is the repository root.
+name: Deploy static site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Guard — required public build variables
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_GAME_API_URL: ${{ vars.NEXT_PUBLIC_GAME_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: bun run check:env:release
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Unit + contract tests (mock backend)
+        run: bun test tests/unit
+
+      - name: Build static export
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_GAME_API_URL: ${{ vars.NEXT_PUBLIC_GAME_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          # Project sites are served from /<repo>/; user sites from /.
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: bun run build:release
+
+      - name: Guard — no privileged secrets in the bundle
+        run: |
+          set -euo pipefail
+          if grep -rIl --exclude-dir=node_modules -E "SUPABASE_SERVICE_ROLE_KEY|SUPABASE_DB_URL|service_role" out/; then
+            echo "::error::Privileged environment variable names found in the static output"
+            exit 1
+          fi
+          echo "Static output contains no privileged secret references."
+
+      - name: Guard — no env files, archives or keys in the artifact
+        run: |
+          set -euo pipefail
+          # Only build output may be uploaded to Pages. An .env, a code archive or
+          # a key would be published to the open internet with no way to recall it.
+          # (Next emits one unreferenced polyfill .map; source maps are not secrets.)
+          bad="$(find out -type f \( -name '.env' -o -name '.env.*' -o -name '*.env' \
+                   -o -name '*.zip' -o -name '*.tar' -o -name '*.tgz' \
+                   -o -name '*.pem' -o -name '*.key' \) -print)"
+          if [ -n "$bad" ]; then
+            echo "::error::Forbidden files in the static artifact:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "Static artifact contains only publishable files."
+
+      - name: Guard — base path, Open Graph and link integrity
+        env:
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          BASE_PATH: /${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          SITE_ORIGIN="$(node -e "try{console.log(new URL(process.env.SITE_URL).origin)}catch{console.error('NEXT_PUBLIC_SITE_URL must be an absolute URL');process.exit(1)}")"
+          BASE_PATH="$BASE_PATH" SITE_ORIGIN="$SITE_ORIGIN" node scripts/verify-static-output.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

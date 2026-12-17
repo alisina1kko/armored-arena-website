@@ -1,0 +1,449 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------ */
+/*  ARMORED ARENA — Design System                                      */
+/*  Theme: Tactical Military / Cyberpunk — Gritty but polished         */
+/* ------------------------------------------------------------------ */
+
+@theme inline {
+  /* shadcn/ui compat tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-hud);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* ---- Arena brand tokens ---- */
+  --color-gunmetal: #0a0b0f;
+  --color-gunmetal-2: #0e1118;
+  --color-panel: #10141d;
+  --color-panel-2: #151b26;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-amber: #ffb21e;
+  --color-amber-soft: #ffcf6b;
+  --color-cyan: #3fe3ff;
+  --color-cyan-soft: #8df0ff;
+  --color-alert: #ff4444;
+  --color-steel: #9aa7bd;
+
+  --font-display: var(--font-rajdhani);
+  --font-hud: var(--font-chakra);
+  --font-body: var(--font-inter);
+}
+
+/* The site is always dark — remap shadcn vars to the military theme */
+:root {
+  --radius: 0.25rem;
+  --background: #0a0b0f;
+  --foreground: #e8edf5;
+  --card: #10141d;
+  --card-foreground: #e8edf5;
+  --popover: #10141d;
+  --popover-foreground: #e8edf5;
+  --primary: #ffb21e;
+  --primary-foreground: #0a0b0f;
+  --secondary: #151b26;
+  --secondary-foreground: #e8edf5;
+  --muted: #151b26;
+  --muted-foreground: #9aa7bd;
+  --accent: #151b26;
+  --accent-foreground: #e8edf5;
+  --destructive: #ff4444;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: #ffb21e;
+  --chart-1: #ffb21e;
+  --chart-2: #3fe3ff;
+  --chart-3: #ff4444;
+  --chart-4: #9aa7bd;
+  --chart-5: #ffcf6b;
+  --sidebar: #10141d;
+  --sidebar-foreground: #e8edf5;
+  --sidebar-primary: #ffb21e;
+  --sidebar-primary-foreground: #0a0b0f;
+  --sidebar-accent: #151b26;
+  --sidebar-accent-foreground: #e8edf5;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #ffb21e;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-gunmetal text-foreground;
+    font-family: var(--font-body), system-ui, sans-serif;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: rgba(255, 178, 30, 0.35);
+    color: #fff;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: 0.02em;
+  }
+  /* Hide native cursor — replaced by the tactical crosshair (desktop only) */
+  @media (pointer: fine) {
+    body.crosshair-on, body.crosshair-on a, body.crosshair-on button,
+    body.crosshair-on [role="button"] {
+      cursor: none;
+    }
+  }
+}
+
+/* --------------------------- Scrollbar ---------------------------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0b0f;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(255, 178, 30, 0.55), rgba(255, 178, 30, 0.25));
+  border: 2px solid #0a0b0f;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffb21e;
+}
+html {
+  scrollbar-color: rgba(255, 178, 30, 0.5) #0a0b0f;
+}
+
+/* ------------------------ HUD utilities --------------------------- */
+
+/* Notched corner clip (cut top-right + bottom-left like military UI) */
+.clip-notch {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.clip-notch-sm {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.clip-btn {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+/* Slanted edge on one side only */
+.clip-slant-r {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
+}
+
+/* HUD corner brackets — applied to a relatively positioned container */
+.hud-frame {
+  position: relative;
+}
+.hud-frame::before,
+.hud-frame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  transition: all 0.35s ease;
+  opacity: 0.6;
+}
+.hud-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--color-amber);
+  border-left: 2px solid var(--color-amber);
+}
+.hud-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--color-amber);
+  border-right: 2px solid var(--color-amber);
+}
+.hud-frame:hover::before,
+.hud-frame:hover::after {
+  width: 30px;
+  height: 30px;
+  opacity: 1;
+}
+.hud-frame-cyan::before {
+  border-color: var(--color-cyan);
+}
+.hud-frame-cyan::after {
+  border-color: var(--color-cyan);
+}
+
+/* Blueprint / hex backgrounds */
+.bg-blueprint {
+  background-image:
+    linear-gradient(rgba(63, 227, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 227, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+.bg-hex {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%233fe3ff' stroke-opacity='0.07'%3E%3Cpath d='M28 0L56 16v34L28 66 0 50V16z'/%3E%3Cpath d='M28 66l28 16v34L28 132 0 116V82z' transform='translate(0 -50)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 100px;
+}
+
+/* Scanline overlay (subtle) */
+.scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Vertical HUD tick pattern for strip edges */
+.hud-ticks {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.25) 0 1px,
+    transparent 1px 12px
+  );
+  height: 6px;
+}
+
+/* Neon glow text */
+.glow-amber {
+  text-shadow: 0 0 6px rgba(255, 178, 30, 0.65), 0 0 24px rgba(255, 178, 30, 0.35);
+}
+.glow-cyan {
+  text-shadow: 0 0 6px rgba(63, 227, 255, 0.6), 0 0 24px rgba(63, 227, 255, 0.3);
+}
+
+/* Glitch text effect */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.glitch::before {
+  color: #3fe3ff;
+  z-index: -1;
+  animation: glitch-a 3.2s infinite steps(1);
+}
+.glitch::after {
+  color: #ff4444;
+  z-index: -2;
+  animation: glitch-b 2.7s infinite steps(1);
+}
+@keyframes glitch-a {
+  0%, 91%, 100% { opacity: 0; transform: none; clip-path: none; }
+  92% { opacity: 0.8; transform: translate(-3px, -2px); clip-path: inset(20% 0 55% 0); }
+  94% { opacity: 0.8; transform: translate(3px, 1px); clip-path: inset(60% 0 10% 0); }
+  96% { opacity: 0.8; transform: translate(-2px, 2px); clip-path: inset(35% 0 40% 0); }
+  98% { opacity: 0; }
+}
+@keyframes glitch-b {
+  0%, 88%, 100% { opacity: 0; transform: none; clip-path: none; }
+  89% { opacity: 0.7; transform: translate(3px, 2px); clip-path: inset(55% 0 20% 0); }
+  92% { opacity: 0.7; transform: translate(-3px, -1px); clip-path: inset(10% 0 70% 0); }
+  95% { opacity: 0; }
+}
+
+/* Blinking status dot */
+@keyframes blink-hard {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.15; }
+}
+.blink {
+  animation: blink-hard 1.4s infinite;
+}
+
+/* Auth form error shake */
+@keyframes shake-x {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+.shake {
+  animation: shake-x 0.45s both;
+}
+
+/* Sweep shine on cards */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.10) 48%, transparent 62%);
+  transform: translateX(-120%);
+  transition: none;
+  pointer-events: none;
+}
+.shine:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.9s ease;
+}
+
+/* Animated premium border (shop — prismatic, matches the colorful medal art) */
+@keyframes prism-border-run {
+  to { background-position: 0 0, -300% 0; }
+}
+.premium-frame {
+  position: relative;
+  background:
+    linear-gradient(#0e1118, #0e1118) padding-box,
+    linear-gradient(90deg, #ff4444, #ffb21e, #ffe95c, #3fe3ff, #c26bff, #ff4444) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: prism-border-run 6s linear infinite;
+  border: 1px solid transparent;
+}
+.premium-frame:hover {
+  box-shadow:
+    0 0 34px rgba(255, 68, 68, 0.14),
+    0 0 64px rgba(255, 178, 30, 0.12),
+    0 0 96px rgba(63, 227, 255, 0.10);
+}
+
+/* Prismatic gradient text — medal currency & premium labels */
+@keyframes prism-text-run {
+  to { background-position: 200% 0; }
+}
+.text-prism {
+  background: linear-gradient(90deg, #ff5c5c, #ffb21e, #3fe3ff, #c26bff, #ff5c5c);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: prism-text-run 8s linear infinite;
+}
+
+/* Floating scan bar that slowly travels down the viewport */
+@keyframes scan-travel {
+  0% { transform: translateY(-10vh); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateY(110vh); opacity: 0; }
+}
+.scan-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 90px;
+  background: linear-gradient(to bottom, transparent, rgba(63, 227, 255, 0.045), transparent);
+  animation: scan-travel 9s linear infinite;
+  pointer-events: none;
+  z-index: 40;
+}
+
+/* Marquee */
+@keyframes marquee-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  animation: marquee-x 28s linear infinite;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Slow spin for hex badges */
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.spin-slow {
+  animation: spin-slow 14s linear infinite;
+}
+
+/* Float bobbing */
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.floaty {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+/* Scroll hint chevron */
+@keyframes scroll-hint {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(8px); opacity: 0.3; }
+}
+.scroll-hint {
+  animation: scroll-hint 1.8s ease-in-out infinite;
+}
+
+/* Typewriter caret */
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.caret {
+  animation: caret-blink 0.9s infinite;
+}
+
+/* Cursor states */
+.locked .dashed-ring {
+  opacity: 0;
+}
+
+/* Rarity glow colors */
+.rarity-common { --rarity: #9aa7bd; }
+.rarity-rare { --rarity: #3fe3ff; }
+.rarity-epic { --rarity: #c26bff; }
+.rarity-legendary { --rarity: #ffb21e; }
+.rarity-mythic { --rarity: #ff4444; }
+
+/* Reduced motion — kill decorative animations */
+@media (prefers-reduced-motion: reduce) {
+  .glitch::before, .glitch::after, .blink, .scan-bar,
+  .marquee-track, .floaty, .scroll-hint, .spin-slow,
+  .premium-frame, .text-prism, .caret {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

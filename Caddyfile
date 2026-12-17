@@ -1,0 +1,27 @@
+# LOCAL DEVELOPMENT PREVIEW PROXY ONLY — port 81 → `next dev` (localhost:3000).
+# This is NOT the account API proxy. The proposed production origin router is
+# deploy/auth-proxy.Caddyfile (see docs/OPERATOR_GUIDE.md §7). Never copy this
+# file to a production host: it terminates no TLS and does not touch /api/*.
+:81 {
+	@transform_port_query {
+		query XTransformPort=*
+	}
+
+	handle @transform_port_query {
+		reverse_proxy localhost:{query.XTransformPort} {
+			header_up Host {host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy localhost:3000 {
+			header_up Host {host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
